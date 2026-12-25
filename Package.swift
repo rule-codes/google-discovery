@@ -22,7 +22,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/google", branch: "main"),
+        .package(url: "https://github.com/rule-codes/google-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/openapi", branch: "main"),
         .package(url: "https://github.com/rule-codes/command", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
@@ -31,7 +31,7 @@ let package = Package(
         .target(
             name: "Google Discovery",
             dependencies: [
-                .product(name: "Google", package: "google"),
+                .product(name: "Google", package: "google-publications"),
                 .product(name: "OpenAPI", package: "openapi"),
             ]
         ),
