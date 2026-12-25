@@ -92,8 +92,19 @@ extension `Google Discovery Tests` {
         let output = try OpenAPI.Generator(document, profile: .init(namespace: "Shop", root: root)).output()
         #expect(output.record.operations["GET /shop/v1/orders/{id}"] == "orders.get(id:_:)")
         #expect(output.record.operations["POST /shop/v1/orders"] == "orders.create(_:)")
-        #expect(output.record.operations["POST /upload/shop/v1/orders"] == "orders.upload.create(_:_:)")
+        #expect(output.record.operations["POST /upload/shop/v1/orders"] == "orders.upload.create(_:)")
         #expect(output.gaps.isEmpty)
+    }
+
+    @Test
+    func `the route of a simple upload sends uploadType itself`() throws {
+        let document = try OpenAPI.Document(try Self.document("{\(Self.insert)}"))
+        let root = try #require(OpenAPI.Path("/shop/v1"))
+        let output = try OpenAPI.Generator(document, profile: .init(namespace: "Shop", root: root)).output()
+        let sources = output.types.map(\.element) + output.contracts.map(\.element)
+        #expect(sources.joined().contains("HTTP.Query.Pair(\"uploadType\", \"media\")"))
+        #expect(!sources.joined().contains("var uploadType"))
+        #expect(OpenAPI.Generator.Coverage(output, sources: sources).isComplete)
     }
 
     @Test

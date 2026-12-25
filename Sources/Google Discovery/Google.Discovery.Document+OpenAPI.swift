@@ -51,7 +51,7 @@ extension Google.Discovery.Document {
             place: .query,
             description: "The upload protocol: media.",
             required: true,
-            schema: .object(JSON_Schema.Object([.type(.one(.string)), .enum(["media"])]))
+            schema: .object(JSON_Schema.Object([.type(.one(.string)), .const("media")]))
         )
     }
 
