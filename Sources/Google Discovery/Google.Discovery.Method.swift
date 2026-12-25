@@ -54,6 +54,12 @@ extension Google.Discovery {
 
 extension Google.Discovery.Method {
 
+    var lists: Bool {
+        let start = identifier.lastIndex(of: ".").map(identifier.index(after:)) ?? identifier.startIndex
+        let name = identifier[start...]
+        return name == "list" || name == "aggregatedList"
+    }
+
     init(_ value: IETF.RFC.`8259`.Value, at location: JSON_Schema.Location) throws(OpenAPI.Error) {
         let members = try Google.Discovery.Members(value, at: location)
         let verb = try members.require("httpMethod")

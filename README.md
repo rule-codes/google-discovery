@@ -29,6 +29,24 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - watchOS 27
 - visionOS 27
 
+## Method names
+
+The generator names each call by the HTTP method of the Google method, and for a GET the reading states from Google's own method id whether it is a list (`x-lists`), so the reply is not guessed at.
+
+| Google method id ends in | HTTP | Name in the chain |
+|---|---|---|
+| `list`, `aggregatedList` | GET | `list` |
+| `get`, and any other GET without a `:verb` (`getRating`, `stream`) | GET | `get`, under its path words (`videos.getRating.get`) |
+| `insert`, `create` | POST | `create` |
+| `update` | PUT | `replace` |
+| `create` | PUT (Pub/Sub topics, subscriptions, snapshots) | `replace` |
+| `patch` | PATCH | `update` |
+| `delete` | DELETE | `delete` |
+| a `:verb` path (`publish`, `getIamPolicy`, `listRevisions`, `batchGet`, `batchGetStats`) | any | the verb, with the profile's `"spelling": {"verb": ":"}`; without it the verb joins the path word (`videosBatchGetStats.get`) |
+| a POST on a last path word after a parameter | POST | that word |
+
+A POST at a word that is no parameter, such as YouTube's `videos/rate`, is `create` under the word (`videos.rate.create`). A package gives an operation another name with its profile's `operations`.
+
 ## Media upload
 
 Discovery names two upload protocols for a method that takes media: simple and resumable. The reading writes the simple protocol with `uploadType=media` as a second operation at the upload address, which sends the bytes alone as `application/octet-stream`. The `multipart` form of it, which sends the metadata and the bytes together as `multipart/related`, and the resumable protocol are not written; `Google.Discovery.Method.upload` still names them.

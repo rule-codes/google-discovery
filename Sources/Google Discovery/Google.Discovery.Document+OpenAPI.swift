@@ -24,7 +24,8 @@ extension Google.Discovery.Document {
             },
             responses: responses(method),
             deprecated: method.deprecated ? true : nil,
-            security: method.scopes.isEmpty ? nil : method.scopes.map { scope in ["oauth2": [scope]] }
+            security: method.scopes.isEmpty ? nil : method.scopes.map { scope in ["oauth2": [scope]] },
+            extensions: method.method == .get ? ["x-lists": .bool(method.lists)] : [:]
         )
         try Self.insert(operation, method.method, at: path, to: &paths)
         guard let simple = method.upload?.simple else { return }

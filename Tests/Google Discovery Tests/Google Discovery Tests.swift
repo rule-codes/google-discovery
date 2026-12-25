@@ -131,6 +131,70 @@ extension `Google Discovery Tests` {
         #expect(OpenAPI.Generator.Coverage(output, sources: sources).isComplete)
     }
 
+    static func record(
+        _ name: String,
+        _ root: String,
+        _ resources: String
+    ) throws -> OpenAPI.Map<String> {
+        let text = """
+            {"kind": "discovery#restDescription", "name": "\(name)", "version": "v1", "title": "\(name)",
+             "rootUrl": "https://\(name).googleapis.com/", "servicePath": "", "resources": \(resources),
+             "schemas": {
+                "Topic": {"type": "object", "properties": {"name": {"type": "string"}}},
+                "Page": {"type": "object", "properties": {
+                    "items": {"type": "array", "items": {"$ref": "Topic"}}, "nextPageToken": {"type": "string"}}}}}
+            """
+        let document = try OpenAPI.Document(try Google.Discovery.Document(try value(text)))
+        let profile = OpenAPI.Generator.Profile(
+            namespace: "Shop",
+            root: try #require(OpenAPI.Path(root)),
+            spelling: .init(verb: ":")
+        )
+        return try OpenAPI.Generator(document, profile: profile).output().record.operations
+    }
+
+    @Test
+    func `Pub-Sub's list is list, its get is get and its publish keeps its name`() throws {
+        let parent = #""parameters": {"project": {"type": "string", "location": "path", "required": true, "pattern": "^projects/[^/]+$"}}"#
+        let topic = #""parameters": {"topic": {"type": "string", "location": "path", "required": true, "pattern": "^projects/[^/]+/topics/[^/]+$"}}"#
+        let record = try Self.record(
+            "pubsub",
+            "/v1",
+            #"""
+            {"projects": {"resources": {"topics": {"methods": {
+                "list": {"id": "pubsub.projects.topics.list", "httpMethod": "GET", "path": "v1/{+project}/topics",
+                         \#(parent), "response": {"$ref": "Page"}},
+                "get": {"id": "pubsub.projects.topics.get", "httpMethod": "GET", "path": "v1/{+topic}",
+                        \#(topic), "response": {"$ref": "Topic"}},
+                "publish": {"id": "pubsub.projects.topics.publish", "httpMethod": "POST", "path": "v1/{+topic}:publish",
+                            \#(topic), "request": {"$ref": "Topic"}, "response": {"$ref": "Topic"}}}}}}}
+            """#
+        )
+        #expect(record["GET /v1/projects/{project_id}/topics"] == "projects.topics.list(projectId:)")
+        #expect(record["GET /v1/projects/{project_id}/topics/{topic_id}"] == "projects.topics.get(projectId:topicId:)")
+        #expect(record["POST /v1/projects/{project_id}/topics/{topic_id}:publish"] == "projects.topics.publish(projectId:topicId:_:)")
+    }
+
+    @Test
+    func `YouTube's list is list, its getRating is a get under its word and its update replaces`() throws {
+        let record = try Self.record(
+            "youtube",
+            "/youtube/v3",
+            #"""
+            {"videos": {"methods": {
+                "list": {"id": "youtube.videos.list", "httpMethod": "GET", "path": "youtube/v3/videos",
+                         "response": {"$ref": "Topic"}},
+                "getRating": {"id": "youtube.videos.getRating", "httpMethod": "GET",
+                              "path": "youtube/v3/videos/getRating", "response": {"$ref": "Page"}},
+                "update": {"id": "youtube.videos.update", "httpMethod": "PUT", "path": "youtube/v3/videos",
+                           "request": {"$ref": "Topic"}, "response": {"$ref": "Topic"}}}}}
+            """#
+        )
+        #expect(record["GET /youtube/v3/videos"] == "videos.list()")
+        #expect(record["GET /youtube/v3/videos/getRating"] == "videos.getRating.get()")
+        #expect(record["PUT /youtube/v3/videos"] == "videos.replace(_:)")
+    }
+
     @Test
     func `a document that is not a discovery document is refused`() throws {
         let value = try Self.value(#"{"kind": "discovery#directoryList"}"#)
