@@ -1,0 +1,108 @@
+extension Google.Discovery {
+
+    struct Template {
+
+        var path: String
+
+        var parameters: [OpenAPI.Parameter]
+    }
+}
+
+extension Google.Discovery.Template {
+
+    private enum Piece {
+        case literal(String)
+        case one
+        case rest
+    }
+
+    init(
+        _ path: String,
+        _ parameters: OpenAPI.Map<Google.Discovery.Parameter>
+    ) throws(OpenAPI.Error) {
+        self.path = path.hasPrefix("/") ? path : "/" + path
+        self.parameters = []
+        var names = Set(parameters.filter { $0.element.place == .path }.map(\.name))
+        for (name, parameter) in parameters {
+            let marker = "{+\(name)}"
+            guard parameter.place == .path, let range = self.path.firstRange(of: marker) else {
+                self.parameters.append(try OpenAPI.Parameter(parameter, named: name))
+                continue
+            }
+            guard let pieces = Self.pieces(of: parameter.schema.pattern) else {
+                var written = try OpenAPI.Parameter(parameter, named: name)
+                written.reserved = true
+                self.parameters.append(written)
+                self.path.replaceSubrange(range, with: "{\(name)}")
+                continue
+            }
+            names.remove(name)
+            var written: [String] = []
+            var parts: [(name: String, isRest: Bool)] = []
+            var collection = ""
+            for piece in pieces {
+                switch piece {
+                case .literal(let text):
+                    written.append(text)
+                    collection = text
+
+                case .one, .rest:
+                    let isRest = if case .rest = piece { true } else { false }
+                    let base = isRest || collection.isEmpty ? name : Self.singular(collection) + "_id"
+                    var told = base
+                    var count = 1
+                    while names.contains(told) {
+                        count += 1
+                        told = isRest || collection.isEmpty ? "\(base)_\(count)" : "\(Self.singular(collection))_\(count)_id"
+                    }
+                    names.insert(told)
+                    written.append("{\(told)}")
+                    parts.append((told, isRest))
+                    collection = ""
+                }
+            }
+            self.path.replaceSubrange(range, with: written.joined(separator: "/"))
+            for (index, part) in parts.enumerated() {
+                var expanded = OpenAPI.Parameter(
+                    name: part.name,
+                    place: .path,
+                    required: true,
+                    schema: .object(JSON_Schema.Object([.type(.one(.string))]))
+                )
+                if index == parts.indices.last { expanded.description = parameter.schema.description }
+                if part.isRest { expanded.reserved = true }
+                self.parameters.append(expanded)
+            }
+        }
+    }
+
+    private static func pieces(of pattern: String?) -> [Piece]? {
+        guard let pattern, pattern.hasPrefix("^"), pattern.hasSuffix("$") else { return nil }
+        var rest = pattern.dropFirst().dropLast()
+        var pieces: [Piece] = []
+        while !rest.isEmpty {
+            if rest.hasPrefix("[^/]+") {
+                pieces.append(.one)
+                rest = rest.dropFirst("[^/]+".count)
+            } else if rest == ".*" || rest == ".+" {
+                pieces.append(.rest)
+                rest = ""
+            } else {
+                let text = rest.prefix { $0.isASCII && ($0.isLetter || $0.isNumber || "-_~".contains($0)) }
+                guard !text.isEmpty else { return nil }
+                pieces.append(.literal(String(text)))
+                rest = rest.dropFirst(text.count)
+            }
+            guard rest.isEmpty || rest.hasPrefix("/") else { return nil }
+            rest = rest.dropFirst()
+        }
+        return pieces.isEmpty ? nil : pieces
+    }
+
+    private static func singular(_ word: String) -> String {
+        if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
+        if ["sses", "xes", "ches", "shes"].contains(where: word.hasSuffix) { return String(word.dropLast(2)) }
+        if word.hasSuffix("s"), !word.hasSuffix("ss") { return String(word.dropLast()) }
+        return word
+    }
+}

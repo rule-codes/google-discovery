@@ -70,19 +70,43 @@ extension `Google Discovery Tests` {
         #expect(discovery.allMethods.first?.upload?.resumable?.path == "/resumable/upload/shop/v1/orders")
     }
 
-    @Test
-    func `a path that may hold slashes keeps its parameter and marks it reserved`() throws {
-        let method = #"""
-            {"get": {"id": "shop.orders.get", "httpMethod": "GET", "path": "v1/{+name}:show",
-                     "parameters": {"name": {"type": "string", "location": "path", "required": true}}}}
-            """#
-        let document = try OpenAPI.Document(try Self.document(method))
-        let parameters = try #require(document.paths?.items["/v1/{name}:show"]?.operations[.get]?.parameters)
-        guard case .inline(let parameter)? = parameters.first else {
-            Issue.record("no parameter")
-            return
+    static func method(_ verb: String, _ path: String, _ pattern: String) -> String {
+        #"{"get": {"id": "shop.orders.get", "httpMethod": "\#(verb)", "path": "\#(path)", "#
+            + #""parameters": {"name": {"type": "string", "location": "path", "required": true, "pattern": "\#(pattern)"}}}}"#
+    }
+
+    static func parameters(_ document: OpenAPI.Document, at path: String) throws -> [OpenAPI.Parameter] {
+        let operation = try #require(document.paths?.items[path]?.operations[.get])
+        return (operation.parameters ?? []).compactMap { component in
+            guard case .inline(let parameter) = component else { return nil }
+            return parameter
         }
-        #expect(parameter.reserved == true)
+    }
+
+    @Test
+    func `a reserved path with a fixed pattern is written as the address Google documents`() throws {
+        let method = Self.method("GET", "v1/{+name}:show", "^projects/[^/]+/topics/[^/]+$")
+        let document = try OpenAPI.Document(try Self.document(method))
+        let parameters = try Self.parameters(document, at: "/v1/projects/{project_id}/topics/{topic_id}:show")
+        #expect(parameters.map(\.name) == ["project_id", "topic_id"])
+        #expect(parameters.allSatisfy { $0.reserved != true })
+    }
+
+    @Test
+    func `the part of a pattern that may hold slashes keeps its name and is marked reserved`() throws {
+        let method = Self.method("GET", "v1/{+name}", "^projects/[^/]+/documents/.*$")
+        let document = try OpenAPI.Document(try Self.document(method))
+        let parameters = try Self.parameters(document, at: "/v1/projects/{project_id}/documents/{name}")
+        #expect(parameters.map { $0.reserved == true } == [false, true])
+    }
+
+    @Test
+    func `a reserved path without a pattern keeps its parameter and marks it reserved`() throws {
+        let method = Self.method("GET", "v1/{+name}:show", "[a-z]+")
+        let document = try OpenAPI.Document(try Self.document(method))
+        let parameters = try Self.parameters(document, at: "/v1/{name}:show")
+        #expect(parameters.map(\.name) == ["name"])
+        #expect(parameters.first?.reserved == true)
     }
 
     @Test

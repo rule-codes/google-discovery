@@ -12,14 +12,9 @@ extension Google.Discovery.Document {
         _ method: Google.Discovery.Method,
         to paths: inout OpenAPI.Map<OpenAPI.Item>
     ) throws(OpenAPI.Error) {
-        var reserved: Set<String> = []
-        let path = Self.path(method.path, reserved: &reserved)
-        var parameters: [OpenAPI.Component<OpenAPI.Parameter>] = []
-        for (name, parameter) in method.parameters {
-            var written = try OpenAPI.Parameter(parameter, named: name)
-            if reserved.contains(name) { written.reserved = true }
-            parameters.append(.inline(written))
-        }
+        let template = try Google.Discovery.Template(method.path, method.parameters)
+        let path = template.path
+        let parameters = template.parameters.map { OpenAPI.Component<OpenAPI.Parameter>.inline($0) }
         let operation = OpenAPI.Operation(
             description: method.description,
             identifier: method.identifier,
@@ -35,12 +30,13 @@ extension Google.Discovery.Document {
         guard let simple = method.upload?.simple else { return }
         var upload = operation
         upload.identifier = method.identifier + ".upload"
-        upload.parameters = parameters + [.inline(Self.uploadType)]
+        let simpleTemplate = try Google.Discovery.Template(simple.path, method.parameters)
+        upload.parameters = simpleTemplate.parameters.map { .inline($0) } + [.inline(Self.uploadType)]
         upload.body = .inline(
             .init(content: ["application/octet-stream": .init(schema: Self.bytes)], required: true)
         )
         upload.servers = [.init(template: root)]
-        let address = Self.path(simple.path, reserved: &reserved)
+        let address = simpleTemplate.path
         try Self.insert(upload, method.method, at: address, to: &paths)
         paths[address]?.extensions["x-place"] = .string(path + "/upload")
     }
@@ -71,15 +67,6 @@ extension Google.Discovery.Document {
         }
         item.operations[method] = operation
         paths[path] = item
-    }
-
-    private static func path(_ text: String, reserved: inout Set<String>) -> String {
-        var path = text.hasPrefix("/") ? text : "/" + text
-        while let open = path.firstRange(of: "{+"), let close = path[open.upperBound...].firstIndex(of: "}") {
-            reserved.insert(String(path[open.upperBound..<close]))
-            path.replaceSubrange(open, with: "{")
-        }
-        return path
     }
 
     private static func reference(_ name: String) -> JSON_Schema {
