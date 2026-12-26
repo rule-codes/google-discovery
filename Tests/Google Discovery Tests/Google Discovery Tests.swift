@@ -216,6 +216,32 @@ extension `Google Discovery Tests` {
     }
 
     @Test
+    func `a property that Google calls required is so in a message that is only a request`() throws {
+        let value = try Self.value(
+            """
+            {"kind": "discovery#restDescription", "name": "shop", "version": "v1", "title": "Shop",
+             "rootUrl": "https://shop.googleapis.com/", "servicePath": "",
+             "resources": {"orders": {"methods": {
+                "update": {"id": "shop.orders.update", "httpMethod": "PUT", "path": "v1/order",
+                           "request": {"$ref": "UpdateRequest"}, "response": {"$ref": "Order"}},
+                "create": {"id": "shop.orders.create", "httpMethod": "POST", "path": "v1/order",
+                           "request": {"$ref": "Order"}, "response": {"$ref": "Order"}}}}},
+             "schemas": {
+                "UpdateRequest": {"id": "UpdateRequest", "type": "object", "properties": {
+                    "order": {"$ref": "Order", "description": "Required. The order."},
+                    "mask": {"type": "string", "description": "REQUIRED: The fields."},
+                    "note": {"type": "string", "description": "Optional. Required only in May."}}},
+                "Order": {"id": "Order", "type": "object", "properties": {
+                    "id": {"type": "string", "description": "Required. The name."}}}}}
+            """
+        )
+        let schemas = try OpenAPI.Document(try Google.Discovery.Document(value)).value["components"]?["schemas"]
+        #expect(schemas?["UpdateRequest"]?["required"]?.array?.compactMap(\.string) == ["order", "mask"])
+        #expect(schemas?["Order"] != nil)
+        #expect(schemas?["Order"]?["required"] == nil)
+    }
+
+    @Test
     func `a document that is not a discovery document is refused`() throws {
         let value = try Self.value(#"{"kind": "discovery#directoryList"}"#)
         #expect(throws: OpenAPI.Error.self) { try Google.Discovery.Document(value) }

@@ -1,12 +1,35 @@
 extension Google.Discovery.Schema {
 
-    var schema: JSON_Schema {
-        get throws(OpenAPI.Error) {
-            do throws(JSON_Schema.Error) {
-                return try JSON_Schema(value)
-            } catch {
-                throw .schema(error, at: JSON_Schema.Location())
-            }
+    func schema(isAsked: Bool) throws(OpenAPI.Error) -> JSON_Schema {
+        var described = value
+        if isAsked, !required.isEmpty, var object = described.object {
+            object["required"] = .array(.init(required.map { .string($0) }))
+            described = .object(object)
+        }
+        do throws(JSON_Schema.Error) {
+            return try JSON_Schema(described)
+        } catch {
+            throw .schema(error, at: JSON_Schema.Location())
+        }
+    }
+
+    var references: Set<String> {
+        switch kind {
+        case .reference(let name): [name]
+        case .array(let items): items.references
+
+        case .object(let properties, let additional):
+            properties.reduce(into: additional?.references ?? []) { $0.formUnion($1.element.references) }
+
+        case .any, .boolean, .integer, .number, .string: []
+        }
+    }
+
+    private var required: [String] {
+        guard case .object(let properties, _) = kind else { return [] }
+        return properties.compactMap { name, property in
+            guard let description = property.description?.lowercased() else { return nil }
+            return description.hasPrefix("required.") || description.hasPrefix("required:") ? name : nil
         }
     }
 

@@ -11,7 +11,7 @@ extension OpenAPI.Parameter {
             description: parameter.schema.description,
             required: parameter.required || parameter.place == .path ? true : nil,
             deprecated: parameter.schema.deprecated ? true : nil,
-            schema: try schema.schema
+            schema: try schema.schema(isAsked: false)
         )
     }
 }

@@ -84,6 +84,12 @@ extension Google.Discovery.Document {
         return .init([status: .inline(.init(description: "", content: content.isEmpty ? nil : content))])
     }
 
+    var asked: Set<String> {
+        let methods = allMethods
+        let shared = schemas.reduce(into: Set(methods.compactMap(\.response))) { $0.formUnion($1.element.references) }
+        return Set(methods.compactMap(\.request)).subtracting(shared)
+    }
+
     private func isEmpty(_ name: String) -> Bool {
         guard name == "Empty" || name == "GoogleProtobufEmpty" else { return false }
         return schemas[name]?.kind == .object(properties: [:], additional: nil)

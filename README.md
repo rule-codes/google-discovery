@@ -51,6 +51,10 @@ A POST at a word that is no parameter, such as YouTube's `videos/rate`, is `crea
 
 Google answers a method that has nothing to tell with `{}`, its message `Empty` (`google.protobuf.Empty`). Such a reply is written as a `200` without a body, so the call returns nothing. A reply of another message without properties, such as Pub/Sub's `SeekResponse`, keeps its schema, because Google reserves it for properties to come.
 
+## Required properties
+
+A discovery document says only in prose that a property is required: its description begins with `Required.` or `REQUIRED:`. The reading states it in `required` for a message that methods take as their request and nothing else uses, such as Pub/Sub's `PublishRequest`, so `publish` cannot be called without its messages. A message that is also a reply or part of another message, such as `Subscription`, keeps every property optional, because an update sends a part of it.
+
 ## Media upload
 
 Discovery names two upload protocols for a method that takes media: simple and resumable. The reading writes the simple protocol with `uploadType=media` as a second operation at the upload address, which sends the bytes alone as `application/octet-stream`. The `multipart` form of it, which sends the metadata and the bytes together as `multipart/related`, and the resumable protocol are not written; `Google.Discovery.Method.upload` still names them.

@@ -4,7 +4,8 @@ extension OpenAPI.Document {
         var paths: OpenAPI.Map<OpenAPI.Item> = [:]
         for method in discovery.allMethods { try discovery.add(method, to: &paths) }
         var schemas: OpenAPI.Map<JSON_Schema> = [:]
-        for (name, schema) in discovery.schemas { schemas[name] = try schema.schema }
+        let asked = discovery.asked
+        for (name, schema) in discovery.schemas { schemas[name] = try schema.schema(isAsked: asked.contains(name)) }
         var parameters: OpenAPI.Map<OpenAPI.Component<OpenAPI.Parameter>> = [:]
         for (name, parameter) in discovery.parameters {
             parameters[name] = .inline(try OpenAPI.Parameter(parameter, named: name))
