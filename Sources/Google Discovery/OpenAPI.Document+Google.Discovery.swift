@@ -16,12 +16,12 @@ extension OpenAPI.Document {
             schemes = ["oauth2": .inline(.init(.oauth(flows)))]
         }
         var extensions: OpenAPI.Map<IETF.RFC.`8259`.Value> = [:]
-        if let revision = discovery.revision { extensions["x-google-revision"] = .string(revision) }
+        if let revision = discovery.revision { extensions["x-google-revision"] = .string(revision.value) }
         self.init(
             version: Version.Semantic(major: 3, minor: 0, patch: 3),
             info: .init(
                 title: discovery.title,
-                version: .init(discovery.version),
+                version: .init(discovery.version.value),
                 description: discovery.description
             ),
             servers: [.init(template: discovery.root + discovery.service)],

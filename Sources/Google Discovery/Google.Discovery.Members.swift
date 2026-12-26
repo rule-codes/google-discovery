@@ -1,3 +1,5 @@
+import IETF_RFC_6570
+
 extension Google.Discovery {
 
     struct Members {
@@ -30,6 +32,15 @@ extension Google.Discovery.Members {
     func require(_ name: String) throws(OpenAPI.Error) -> String {
         guard let text = try text(name) else { throw .missing(name, at: location) }
         return text
+    }
+
+    func template(_ name: String) throws(OpenAPI.Error) -> IETF.RFC.`6570`.Template {
+        let text = try require(name)
+        do throws(IETF.RFC.`6570`.Error) {
+            return try IETF.RFC.`6570`.Template(text)
+        } catch {
+            throw refusal(name)
+        }
     }
 
     func flag(_ name: String) throws(OpenAPI.Error) -> Bool {

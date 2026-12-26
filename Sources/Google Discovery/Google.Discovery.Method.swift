@@ -1,3 +1,5 @@
+public import IETF_RFC_6570
+
 extension Google.Discovery {
 
     public struct Method: Sendable, Hashable {
@@ -6,7 +8,7 @@ extension Google.Discovery {
 
         public var method: OpenAPI.Method
 
-        public var path: String
+        public var path: IETF.RFC.`6570`.Template
 
         public var description: String?
 
@@ -27,7 +29,7 @@ extension Google.Discovery {
         public init(
             identifier: String,
             method: OpenAPI.Method,
-            path: String,
+            path: IETF.RFC.`6570`.Template,
             description: String? = nil,
             parameters: OpenAPI.Map<Google.Discovery.Parameter> = [:],
             request: String? = nil,
@@ -67,7 +69,7 @@ extension Google.Discovery.Method {
         self.init(
             identifier: try members.require("id"),
             method: method,
-            path: try members.require("path"),
+            path: try members.template("path"),
             description: try members.text("description"),
             parameters: try members.values("parameters", Google.Discovery.Parameter.init),
             request: try members.members("request")?.require("$ref"),

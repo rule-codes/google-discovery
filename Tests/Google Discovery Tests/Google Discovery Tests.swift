@@ -1,4 +1,5 @@
 import Google_Discovery
+import IETF_RFC_6570
 import OpenAPI_Interface
 import Testing
 
@@ -67,7 +68,7 @@ extension `Google Discovery Tests` {
         let item = try #require(document.paths?.items["/upload/shop/v1/orders"])
         #expect(item.operations[.post]?.identifier == "shop.orders.insert.upload")
         #expect(document.paths?.items["/shop/v1/orders"]?.operations[.post]?.identifier == "shop.orders.insert")
-        #expect(discovery.allMethods.first?.upload?.resumable?.path == "/resumable/upload/shop/v1/orders")
+        #expect(discovery.allMethods.first?.upload?.resumable?.path.value == "/resumable/upload/shop/v1/orders")
     }
 
     static func method(_ verb: String, _ path: String, _ pattern: String) -> String {

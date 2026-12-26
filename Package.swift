@@ -24,6 +24,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/google-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/openapi", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-6570", branch: "main"),
+        .package(url: "https://github.com/rule-codes/version", branch: "main"),
         .package(url: "https://github.com/rule-codes/command", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
     ],
@@ -33,6 +35,8 @@ let package = Package(
             dependencies: [
                 .product(name: "Google", package: "google-publications"),
                 .product(name: "OpenAPI", package: "openapi"),
+                .product(name: "IETF RFC 6570", package: "ietf-rfc-6570"),
+                .product(name: "Version", package: "version"),
             ]
         ),
         .target(
@@ -48,6 +52,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Google Discovery"),
                 .product(name: "OpenAPI Interface", package: "openapi"),
+                .product(name: "IETF RFC 6570", package: "ietf-rfc-6570"),
             ]
         ),
     ],

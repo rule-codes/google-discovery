@@ -13,7 +13,7 @@ extension Google.Discovery.Document {
         to paths: inout OpenAPI.Map<OpenAPI.Item>
     ) throws(OpenAPI.Error) {
         let template = try Google.Discovery.Template(method.path, method.parameters)
-        let path = template.path
+        let key = template.key
         let parameters = template.parameters.map { OpenAPI.Component<OpenAPI.Parameter>.inline($0) }
         let operation = OpenAPI.Operation(
             description: method.description,
@@ -27,7 +27,7 @@ extension Google.Discovery.Document {
             security: method.scopes.isEmpty ? nil : method.scopes.map { scope in ["oauth2": [scope]] },
             extensions: method.method == .get ? ["x-lists": .bool(method.lists)] : [:]
         )
-        try Self.insert(operation, method.method, at: path, to: &paths)
+        try Self.insert(operation, method.method, at: key, to: &paths)
         guard let simple = method.upload?.simple else { return }
         var upload = operation
         upload.identifier = method.identifier + ".upload"
@@ -37,9 +37,9 @@ extension Google.Discovery.Document {
             .init(content: ["application/octet-stream": .init(schema: Self.bytes)], required: true)
         )
         upload.servers = [.init(template: root)]
-        let address = simpleTemplate.path
+        let address = simpleTemplate.key
         try Self.insert(upload, method.method, at: address, to: &paths)
-        paths[address]?.extensions["x-place"] = .string(path + "/upload")
+        paths[address]?.extensions["x-place"] = .string(key + "/upload")
     }
 
     private static var uploadType: OpenAPI.Parameter {
@@ -59,15 +59,15 @@ extension Google.Discovery.Document {
     private static func insert(
         _ operation: OpenAPI.Operation,
         _ method: OpenAPI.Method,
-        at path: String,
+        at key: String,
         to paths: inout OpenAPI.Map<OpenAPI.Item>
     ) throws(OpenAPI.Error) {
-        var item = paths[path] ?? OpenAPI.Item()
+        var item = paths[key] ?? OpenAPI.Item()
         guard item.operations[method] == nil else {
-            throw .unexpected(.string(path), at: JSON_Schema.Location(["paths", "\(method)"]))
+            throw .unexpected(.string(key), at: JSON_Schema.Location(["paths", "\(method)"]))
         }
         item.operations[method] = operation
-        paths[path] = item
+        paths[key] = item
     }
 
     private static func reference(_ name: String) -> JSON_Schema {

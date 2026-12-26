@@ -1,8 +1,10 @@
+import IETF_RFC_6570
+
 extension Google.Discovery {
 
     struct Template {
 
-        var path: String
+        var key: String
 
         var parameters: [OpenAPI.Parameter]
     }
@@ -17,15 +19,15 @@ extension Google.Discovery.Template {
     }
 
     init(
-        _ path: String,
+        _ path: IETF.RFC.`6570`.Template,
         _ parameters: OpenAPI.Map<Google.Discovery.Parameter>
     ) throws(OpenAPI.Error) {
-        self.path = path.hasPrefix("/") ? path : "/" + path
+        self.key = path.value.hasPrefix("/") ? path.value : "/" + path.value
         self.parameters = []
         var names = Set(parameters.filter { $0.element.place == .path }.map(\.name))
         for (name, parameter) in parameters {
             let marker = "{+\(name)}"
-            guard parameter.place == .path, let range = self.path.firstRange(of: marker) else {
+            guard parameter.place == .path, let range = self.key.firstRange(of: marker) else {
                 self.parameters.append(try OpenAPI.Parameter(parameter, named: name))
                 continue
             }
@@ -33,7 +35,7 @@ extension Google.Discovery.Template {
                 var written = try OpenAPI.Parameter(parameter, named: name)
                 written.reserved = true
                 self.parameters.append(written)
-                self.path.replaceSubrange(range, with: "{\(name)}")
+                self.key.replaceSubrange(range, with: "{\(name)}")
                 continue
             }
             names.remove(name)
@@ -61,7 +63,7 @@ extension Google.Discovery.Template {
                     collection = ""
                 }
             }
-            self.path.replaceSubrange(range, with: written.joined(separator: "/"))
+            self.key.replaceSubrange(range, with: written.joined(separator: "/"))
             for (index, part) in parts.enumerated() {
                 var expanded = OpenAPI.Parameter(
                     name: part.name,

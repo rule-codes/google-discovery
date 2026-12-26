@@ -1,12 +1,14 @@
+public import Version
+
 extension Google.Discovery {
 
     public struct Document: Sendable, Hashable {
 
         public var name: String
 
-        public var version: String
+        public var version: Version.Opaque
 
-        public var revision: String?
+        public var revision: Version.Opaque?
 
         public var title: String
 
@@ -30,11 +32,11 @@ extension Google.Discovery {
 
         public init(
             name: String,
-            version: String,
+            version: Version.Opaque,
             title: String,
             root: String,
             service: String = "",
-            revision: String? = nil,
+            revision: Version.Opaque? = nil,
             description: String? = nil,
             documentation: String? = nil,
             parameters: OpenAPI.Map<Google.Discovery.Parameter> = [:],
@@ -76,11 +78,11 @@ extension Google.Discovery.Document {
         }
         self.init(
             name: try members.require("name"),
-            version: try members.require("version"),
+            version: Version.Opaque(try members.require("version")),
             title: try members.require("title"),
             root: try members.require("rootUrl"),
             service: try members.text("servicePath") ?? "",
-            revision: try members.text("revision"),
+            revision: try members.text("revision").map { Version.Opaque($0) },
             description: try members.text("description"),
             documentation: try members.text("documentationLink"),
             parameters: try members.values("parameters", Google.Discovery.Parameter.init),
