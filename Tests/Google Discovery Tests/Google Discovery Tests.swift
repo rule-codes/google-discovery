@@ -195,6 +195,26 @@ extension `Google Discovery Tests` {
         #expect(record["PUT /youtube/v3/videos"] == "videos.replace(_:)")
     }
 
+    @Test(arguments: [
+        (schema: #"{"id": "Empty", "type": "object", "properties": {}}"#, holds: false),
+        (schema: #"{"id": "Empty", "type": "object", "properties": {"id": {"type": "string"}}}"#, holds: true),
+    ])
+    func `a reply of Google's empty message is a reply without a body`(schema: String, holds: Bool) throws {
+        let value = try Self.value(
+            """
+            {"kind": "discovery#restDescription", "name": "shop", "version": "v1", "title": "Shop",
+             "rootUrl": "https://shop.googleapis.com/", "servicePath": "",
+             "resources": {"orders": {"methods": {"delete": {
+                "id": "shop.orders.delete", "httpMethod": "DELETE", "path": "v1/orders", "response": {"$ref": "Empty"}}}}},
+             "schemas": {"Empty": \(schema)}}
+            """
+        )
+        let document = try OpenAPI.Document(try Google.Discovery.Document(value))
+        let reply = document.value["paths"]?["/v1/orders"]?["delete"]?["responses"]?["200"]
+        #expect(reply != nil)
+        #expect((reply?["content"] != nil) == holds)
+    }
+
     @Test
     func `a document that is not a discovery document is refused`() throws {
         let value = try Self.value(#"{"kind": "discovery#directoryList"}"#)

@@ -76,11 +76,16 @@ extension Google.Discovery.Document {
 
     private func responses(_ method: Google.Discovery.Method) -> OpenAPI.Responses {
         var content: OpenAPI.Map<OpenAPI.Media> = [:]
-        if let name = method.response { content["application/json"] = .init(schema: Self.reference(name)) }
+        if let name = method.response, !isEmpty(name) { content["application/json"] = .init(schema: Self.reference(name)) }
         if method.download, method.response == nil {
             content["application/octet-stream"] = .init(schema: Self.bytes)
         }
-        let status = content.isEmpty ? "204" : "200"
+        let status = content.isEmpty && method.response == nil ? "204" : "200"
         return .init([status: .inline(.init(description: "", content: content.isEmpty ? nil : content))])
+    }
+
+    private func isEmpty(_ name: String) -> Bool {
+        guard name == "Empty" || name == "GoogleProtobufEmpty" else { return false }
+        return schemas[name]?.kind == .object(properties: [:], additional: nil)
     }
 }

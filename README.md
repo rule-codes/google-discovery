@@ -47,6 +47,10 @@ The generator names each call by the HTTP method of the Google method, and for a
 
 A POST at a word that is no parameter, such as YouTube's `videos/rate`, is `create` under the word (`videos.rate.create`). A package gives an operation another name with its profile's `operations`.
 
+## Empty replies
+
+Google answers a method that has nothing to tell with `{}`, its message `Empty` (`google.protobuf.Empty`). Such a reply is written as a `200` without a body, so the call returns nothing. A reply of another message without properties, such as Pub/Sub's `SeekResponse`, keeps its schema, because Google reserves it for properties to come.
+
 ## Media upload
 
 Discovery names two upload protocols for a method that takes media: simple and resumable. The reading writes the simple protocol with `uploadType=media` as a second operation at the upload address, which sends the bytes alone as `application/octet-stream`. The `multipart` form of it, which sends the metadata and the bytes together as `multipart/related`, and the resumable protocol are not written; `Google.Discovery.Method.upload` still names them.
