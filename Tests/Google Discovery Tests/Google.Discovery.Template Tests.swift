@@ -86,4 +86,21 @@ extension `Google.Discovery.Template Tests` {
         let shown = Self.method("shown", "v1/{+name}:show", [(name: "name", pattern: "^shops/[^/]+$")])
         #expect(try Self.parameters(first, second, shown, at: "/v1/shops/{shopId}:show").map(\.name) == ["shopId"])
     }
+
+    @Test
+    func `a name holds only below the same collections, whatever the ids between them are called`() throws {
+        let told = Self.method(
+            "told",
+            "v1/shops/{shopKey}/orders/{orderKey}",
+            [(name: "shopKey", pattern: nil), (name: "orderKey", pattern: nil)]
+        )
+        let other = Self.method("other", "v1/{+name}:show", [(name: "name", pattern: "^carts/[^/]+$")])
+        #expect(try Self.parameters(told, other, at: "/v1/carts/{cart_id}:show").map(\.name) == ["cart_id"])
+        let same = Self.method(
+            "same",
+            "v1/shops/{shop}/{+name}:show",
+            [(name: "shop", pattern: nil), (name: "name", pattern: "^orders/[^/]+$")]
+        )
+        #expect(try Self.parameters(told, same, at: "/v1/shops/{shop}/orders/{orderKey}:show").map(\.name) == ["shop", "orderKey"])
+    }
 }
