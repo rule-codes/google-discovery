@@ -57,7 +57,16 @@ A discovery document says only in prose that a property is required: its descrip
 
 ## Media upload
 
-Discovery names two upload protocols for a method that takes media: simple and resumable. The reading writes the simple protocol with `uploadType=media` as a second operation at the upload address, which sends the bytes alone as `application/octet-stream`. The `multipart` form of it, which sends the metadata and the bytes together as `multipart/related`, and the resumable protocol are not written; `Google.Discovery.Method.upload` still names them.
+Discovery names two upload protocols for a method that takes media, and the reading writes both.
+
+- Simple: a second operation at the upload address with `uploadType=media`, placed under `upload`. It sends the bytes alone. Where the method accepts `*/*`, the call takes them with their media type; else they go as `application/octet-stream`.
+- Resumable: an operation at the resumable address with `uploadType=resumable`, placed under `resumable`, which takes the metadata and gives the session's address in the header `Location` of its reply; and a `PUT` to that address, at `.../resumable/<resource>:send`, named `send` with the profile's `"spelling": {"verb": ":"}`. Its reply is the finished resource, or status 308 with the header `Range` that says which bytes the server has. Sending no bytes with `Content-Range: bytes */<total>` asks how far an upload got. Cancelling a session is not written.
+
+The `multipart` form, which sends the metadata and the bytes together as `multipart/related`, is not written; `Google.Discovery.Method.upload` still names it.
+
+## Media download
+
+A method that answers with media and also with a message, such as Cloud Storage's `objects.get`, has a second operation with `alt=media`, `download.media`, which takes a `Range` header and gives the bytes. A method that answers with media alone gives its bytes.
 
 ## Interface
 

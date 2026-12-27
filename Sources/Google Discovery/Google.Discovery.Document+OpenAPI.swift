@@ -29,35 +29,18 @@ extension Google.Discovery.Document {
             extensions: method.method == .get ? ["x-lists": .bool(method.lists)] : [:]
         )
         try Self.insert(operation, method.method, at: key, to: &paths)
-        guard let simple = method.upload?.simple else { return }
-        var upload = operation
-        upload.identifier = method.identifier + ".upload"
-        let simpleTemplate = try Google.Discovery.Template(simple.path, method.parameters, places: places)
-        upload.parameters = simpleTemplate.parameters.map { .inline($0) } + [.inline(Self.uploadType)]
-        upload.body = .inline(
-            .init(content: ["application/octet-stream": .init(schema: Self.bytes)], required: true)
-        )
-        upload.servers = [.init(template: root)]
-        let address = simpleTemplate.key
-        try Self.insert(upload, method.method, at: address, to: &paths)
-        paths[address]?.extensions["x-place"] = .string(key + "/upload")
+        if method.download, method.response != nil { try addDownload(method, operation, at: key, to: &paths) }
+        if let simple = method.upload?.simple { try addSimpleUpload(method, operation, simple, at: key, places: places, to: &paths) }
+        if let resumable = method.upload?.resumable {
+            try addResumableUpload(method, operation, resumable, at: key, places: places, to: &paths)
+        }
     }
 
-    private static var uploadType: OpenAPI.Parameter {
-        .init(
-            name: "uploadType",
-            place: .query,
-            description: "The upload protocol: media.",
-            required: true,
-            schema: .object(JSON_Schema.Object([.type(.one(.string)), .const("media")]))
-        )
-    }
-
-    private static var bytes: JSON_Schema {
+    static var bytes: JSON_Schema {
         .object(JSON_Schema.Object([.type(.one(.string)), .format("binary")]))
     }
 
-    private static func insert(
+    static func insert(
         _ operation: OpenAPI.Operation,
         _ method: OpenAPI.Method,
         at key: String,
@@ -71,7 +54,7 @@ extension Google.Discovery.Document {
         paths[key] = item
     }
 
-    private static func reference(_ name: String) -> JSON_Schema {
+    static func reference(_ name: String) -> JSON_Schema {
         .object(JSON_Schema.Object([.ref(IETF.RFC.`3986`.URI(unchecked: "#/components/schemas/" + name))]))
     }
 

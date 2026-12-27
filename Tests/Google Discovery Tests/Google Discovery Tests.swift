@@ -31,6 +31,12 @@ extension `Google Discovery Tests` {
                 "scopes": ["https://www.googleapis.com/auth/shop"], "response": {"$ref": "Order"}}
         """#
 
+    static let download = #"""
+        "get": {"id": "shop.orders.get", "httpMethod": "GET", "path": "shop/v1/orders/{id}",
+                "parameters": {"id": {"type": "string", "location": "path", "required": true}},
+                "supportsMediaDownload": true, "response": {"$ref": "Order"}}
+        """#
+
     static let insert = #"""
         "insert": {"id": "shop.orders.insert", "httpMethod": "POST", "path": "shop/v1/orders",
                    "request": {"$ref": "Order"}, "response": {"$ref": "Order"},
@@ -133,6 +139,33 @@ extension `Google Discovery Tests` {
         #expect(output.record.operations["GET /shop/v1/orders/{id}"] == "orders.get(id:_:)")
         #expect(output.record.operations["POST /shop/v1/orders"] == "orders.create(_:)")
         #expect(output.record.operations["POST /upload/shop/v1/orders"] == "orders.upload.create(_:)")
+        #expect(output.gaps.isEmpty)
+    }
+
+    @Test
+    func `a method that answers with media too has a second call that asks for the bytes`() throws {
+        let document = try OpenAPI.Document(try Self.document("{\(Self.download)}"))
+        let root = try #require(OpenAPI.Path("/shop/v1"))
+        let output = try OpenAPI.Generator(document, profile: .init(namespace: "Shop", root: root)).output()
+        let sources = output.types.map(\.element) + output.contracts.map(\.element)
+        #expect(output.record.operations["GET /shop/v1/orders/{id}"] == "orders.get(id:)")
+        #expect(output.record.operations["GET /shop/v1/orders/{id}?alt=media"] == "orders.download.media(id:_:)")
+        #expect(sources.joined().contains("HTTP.Query.Pair(\"alt\", \"media\")"))
+        #expect(output.gaps.isEmpty)
+    }
+
+    @Test
+    func `a resumable upload starts a session and sends to the address it gives`() throws {
+        let any = Self.insert.replacing("image/png", with: "*/*")
+        let document = try OpenAPI.Document(try Self.document("{\(any)}"))
+        let root = try #require(OpenAPI.Path("/shop/v1"))
+        let profile = OpenAPI.Generator.Profile(namespace: "Shop", root: root, spelling: .init(verb: ":"))
+        let output = try OpenAPI.Generator(document, profile: profile).output()
+        let sources = (output.types.map(\.element) + output.contracts.map(\.element)).joined()
+        #expect(output.record.operations["POST /resumable/upload/shop/v1/orders"] == "orders.resumable.create(_:_:)")
+        #expect(output.record.operations["PUT /shop/v1/resumable/orders:send"] != nil)
+        #expect(sources.contains("case status308"))
+        #expect(sources.contains("HTTP.Body.Media"))
         #expect(output.gaps.isEmpty)
     }
 
