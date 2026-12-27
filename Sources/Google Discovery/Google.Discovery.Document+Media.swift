@@ -40,6 +40,26 @@ extension Google.Discovery.Document {
         paths[template.key]?.extensions["x-place"] = .string(Self.place("upload", of: key))
     }
 
+    func addMultipartUpload(
+        _ method: Google.Discovery.Method,
+        _ operation: OpenAPI.Operation,
+        _ simple: Google.Discovery.Upload.Endpoint,
+        sending request: String,
+        at key: String,
+        places: OpenAPI.Map<String>,
+        to paths: inout OpenAPI.Map<OpenAPI.Item>
+    ) throws(OpenAPI.Error) {
+        var upload = operation
+        upload.identifier = "multipart"
+        let template = try Google.Discovery.Template(simple.path, method.parameters, places: places)
+        upload.parameters = template.parameters.map { .inline($0) }
+        upload.body = .inline(.init(content: ["multipart/related": .init(schema: Self.related(request))], required: true))
+        upload.servers = [.init(template: root)]
+        let address = template.key + "?uploadType=multipart"
+        try Self.insert(upload, method.method, at: address, to: &paths)
+        paths[address]?.extensions["x-place"] = .string(Self.place("upload", of: key))
+    }
+
     func addResumableUpload(
         _ method: Google.Discovery.Method,
         _ operation: OpenAPI.Operation,
@@ -116,6 +136,16 @@ extension Google.Discovery.Document {
             content["application/json"] = .init(schema: bytes)
         }
         return content
+    }
+
+    private static func related(_ request: String) -> JSON_Schema {
+        .object(
+            JSON_Schema.Object([
+                .type(.one(.object)),
+                .properties([.init(name: "metadata", schema: reference(request)), .init(name: "media", schema: bytes)]),
+                .required(["metadata", "media"]),
+            ])
+        )
     }
 
     private static func uploadType(_ name: String) -> OpenAPI.Parameter {

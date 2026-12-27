@@ -254,6 +254,18 @@ extension `Google Discovery Tests` {
     }
 
     @Test
+    func `a simple upload that takes parts has an operation that sends the request and the media as one`() throws {
+        let document = try OpenAPI.Document(try Self.document("{\(Self.insert)}"))
+        let root = try #require(OpenAPI.Path("/shop/v1"))
+        let output = try OpenAPI.Generator(document, profile: .init(namespace: "Shop", root: root)).output()
+        let sources = (output.types.map(\.element) + output.contracts.map(\.element)).joined()
+        #expect(output.record.operations["POST /upload/shop/v1/orders?uploadType=multipart"] == "orders.upload.multipart(_:)")
+        #expect(sources.contains("HTTP.Query.Pair(\"uploadType\", \"multipart\")"))
+        #expect(sources.contains("HTTP.Body.Multipart.Related<Shop.Order>"))
+        #expect(output.gaps.isEmpty)
+    }
+
+    @Test
     func `the route of a simple upload sends uploadType itself`() throws {
         let document = try OpenAPI.Document(try Self.document("{\(Self.insert)}"))
         let root = try #require(OpenAPI.Path("/shop/v1"))

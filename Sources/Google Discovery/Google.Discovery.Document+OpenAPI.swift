@@ -39,7 +39,12 @@ extension Google.Discovery.Document {
         )
         try Self.insert(operation, method.method, at: key, to: &paths)
         if method.download, method.response != nil { try addDownload(method, operation, at: key, to: &paths) }
-        if let simple = method.upload?.simple { try addSimpleUpload(method, operation, simple, at: key, places: places, to: &paths) }
+        if let simple = method.upload?.simple {
+            try addSimpleUpload(method, operation, simple, at: key, places: places, to: &paths)
+            if simple.multipart, raw == nil, let request = method.request {
+                try addMultipartUpload(method, operation, simple, sending: request, at: key, places: places, to: &paths)
+            }
+        }
         if let resumable = method.upload?.resumable {
             try addResumableUpload(method, operation, resumable, at: key, places: places, to: &paths)
         }
