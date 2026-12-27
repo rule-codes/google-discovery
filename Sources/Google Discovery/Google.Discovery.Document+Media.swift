@@ -99,7 +99,8 @@ extension Google.Discovery.Document {
         var words = method.identifier.split(separator: ".").dropFirst().map(String.init)
         if words.last == "insert" { words.removeLast() }
         let path = method.path.value.split(separator: "/").map(String.init)
-        let before = words.first.flatMap { path.firstIndex(of: $0) }.map { path[..<$0] } ?? []
+        let version = path.prefix { $0.first == "v" && $0.dropFirst().first?.isNumber == true }
+        let before = words.first.flatMap { path.firstIndex(of: $0) }.map { path[..<$0] } ?? version
         return "/" + (before + ["resumable"] + words).joined(separator: "/") + ":send"
     }
 

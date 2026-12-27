@@ -92,6 +92,15 @@ extension `Google Discovery Tests` {
         #expect(output.record.operations["POST /resumable/upload/shop/v1/orders:take"] != nil)
     }
 
+    @Test
+    func `the send of an upload whose words are not in its path stands below the version`() throws {
+        let method =
+            #""upload": {"id": "shop.media.upload", "httpMethod": "POST", "path": "v1/files", "#
+            + #""mediaUpload": {"protocols": {"resumable": {"path": "/resumable/upload/v1/files"}}}}"#
+        let document = try OpenAPI.Document(try Self.document("{\(method)}"))
+        #expect(document.paths?.items["/v1/resumable/media/upload:send"] != nil)
+    }
+
     static func method(_ verb: String, _ path: String, _ pattern: String) -> String {
         #"{"get": {"id": "shop.orders.get", "httpMethod": "\#(verb)", "path": "\#(path)", "#
             + #""parameters": {"name": {"type": "string", "location": "path", "required": true, "pattern": "\#(pattern)"}}}}"#
