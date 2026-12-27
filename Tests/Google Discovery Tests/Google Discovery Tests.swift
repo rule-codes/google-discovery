@@ -139,6 +139,42 @@ extension `Google Discovery Tests` {
     }
 
     @Test
+    func `an id named after its plural collection takes the singular name, at every method`() throws {
+        let told =
+            #""get": {"id": "shop.orders.get", "httpMethod": "GET", "path": "v1/shops/{shopsId}/timeSeries/{timeSeriesId}", "#
+            + #""parameters": {"shopsId": {"type": "string", "location": "path", "required": true}, "#
+            + #""timeSeriesId": {"type": "string", "location": "path", "required": true}}}"#
+        let shown =
+            #""show": {"id": "shop.orders.show", "httpMethod": "GET", "path": "v1/{+resource}:show", "#
+            + #""parameters": {"resource": {"type": "string", "location": "path", "required": true, "#
+            + #""pattern": "^shops/[^/]+/timeSeries/[^/]+$"}}}"#
+        let document = try OpenAPI.Document(try Self.document("{\(told), \(shown)}"))
+        let parameters = try Self.parameters(document, at: "/v1/shops/{shop_id}/timeSeries/{timeSeriesId}:show")
+        #expect(parameters.map(\.name) == ["shop_id", "timeSeriesId"])
+    }
+
+    @Test(arguments: ["GoogleApiHttpBody", "Carrier"])
+    func `an HttpBody, alone or carried by the request, is sent and received as bytes`(request: String) throws {
+        let value = try Self.value(
+            """
+            {"kind": "discovery#restDescription", "name": "shop", "version": "v1", "title": "Shop",
+             "rootUrl": "https://shop.googleapis.com/", "servicePath": "",
+             "resources": {"orders": {"methods": {"invoke": {
+                "id": "shop.orders.invoke", "httpMethod": "POST", "path": "v1/orders",
+                "request": {"$ref": "\(request)"}, "response": {"$ref": "GoogleApiHttpBody"}}}}},
+             "schemas": {
+                "Carrier": {"type": "object", "properties": {"model": {"type": "string"}, "httpBody": {"$ref": "GoogleApiHttpBody"}}},
+                "GoogleApiHttpBody": {"type": "object", "properties": {"contentType": {"type": "string"}, "data": {"type": "string"}}}}}
+            """
+        )
+        let document = try OpenAPI.Document(try Google.Discovery.Document(value))
+        let operation = try #require(document.value["paths"]?["/v1/orders"]?["post"])
+        #expect(operation["requestBody"]?["content"]?["*/*"]?["schema"]?["format"] == "binary")
+        #expect(operation["responses"]?["200"]?["content"]?["application/octet-stream"]?["schema"]?["format"] == "binary")
+        #expect((operation["parameters"]?.array?.compactMap { $0["name"]?.string } ?? []) == (request == "Carrier" ? ["model"] : []))
+    }
+
+    @Test
     func `the address a resumable send stands under holds no parameter`() throws {
         let method =
             #""insert": {"id": "shop.orders.insert", "httpMethod": "POST", "path": "shops/{+shopId}/orders", "#

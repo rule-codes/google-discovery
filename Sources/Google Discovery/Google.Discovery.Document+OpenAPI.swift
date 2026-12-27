@@ -15,13 +15,23 @@ extension Google.Discovery.Document {
     ) throws(OpenAPI.Error) {
         let template = try Google.Discovery.Template(method.path, method.parameters, places: places)
         let key = template.key
-        let parameters = template.parameters.map { OpenAPI.Component<OpenAPI.Parameter>.inline($0) }
+        let raw = method.request.flatMap(rawBody)
+        let queried = try (raw ?? []).map { name, schema throws(OpenAPI.Error) in
+            try OpenAPI.Parameter(Google.Discovery.Parameter(schema, place: .query), named: name)
+        }
+        let parameters = (template.parameters + queried).map { OpenAPI.Component<OpenAPI.Parameter>.inline($0) }
         let operation = OpenAPI.Operation(
             description: method.description,
             identifier: method.identifier,
             parameters: parameters.isEmpty ? nil : parameters,
             body: method.request.map { name in
-                .inline(.init(content: ["application/json": .init(schema: Self.reference(name))], required: true))
+                .inline(
+                    .init(
+                        content: raw == nil
+                            ? ["application/json": .init(schema: Self.reference(name))] : ["*/*": .init(schema: Self.bytes)],
+                        required: true
+                    )
+                )
             },
             responses: responses(method),
             deprecated: method.deprecated ? true : nil,
@@ -60,8 +70,10 @@ extension Google.Discovery.Document {
 
     private func responses(_ method: Google.Discovery.Method) -> OpenAPI.Responses {
         var content: OpenAPI.Map<OpenAPI.Media> = [:]
-        if let name = method.response, !isEmpty(name) { content["application/json"] = .init(schema: Self.reference(name)) }
-        if method.download, method.response == nil {
+        if let name = method.response, !isEmpty(name), !isRaw(name) {
+            content["application/json"] = .init(schema: Self.reference(name))
+        }
+        if method.download && method.response == nil || method.response.map(isRaw) == true {
             content["application/octet-stream"] = .init(schema: Self.bytes)
         }
         let status = content.isEmpty && method.response == nil ? "204" : "200"
@@ -72,6 +84,29 @@ extension Google.Discovery.Document {
         let methods = allMethods
         let shared = schemas.reduce(into: Set(methods.compactMap(\.response))) { $0.formUnion($1.element.references) }
         return Set(methods.compactMap(\.request)).subtracting(shared)
+    }
+
+    private func isRaw(_ name: String) -> Bool {
+        guard name == "HttpBody" || name == "GoogleApiHttpBody" else { return false }
+        guard case .object(let properties, _) = schemas[name]?.kind else { return false }
+        return properties.names.contains("contentType") && properties.names.contains("data")
+    }
+
+    private func rawBody(_ name: String) -> [(String, Google.Discovery.Schema)]? {
+        if isRaw(name) { return [] }
+        guard case .object(let properties, _) = schemas[name]?.kind else { return nil }
+        var holds = false
+        var queried: [(String, Google.Discovery.Schema)] = []
+        for (key, schema) in properties {
+            if case .reference(let target) = schema.kind, isRaw(target) {
+                holds = true
+            } else if case .string = schema.kind {
+                queried.append((key, schema))
+            } else {
+                return nil
+            }
+        }
+        return holds ? queried : nil
     }
 
     private func isEmpty(_ name: String) -> Bool {

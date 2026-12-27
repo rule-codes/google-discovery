@@ -29,12 +29,13 @@ extension Google.Discovery.Template {
                 }
                 let name = String(segment.dropFirst().dropLast().drop { $0 == "+" })
                 let shape = Self.shape(before)
+                let named = Self.named(name, after: before.last)
                 before.append("{}")
                 guard let parameter = method.parameters[name], parameter.place == .path, places[shape] == nil else { continue }
                 if let pieces = Self.pieces(of: parameter.schema.pattern) {
                     guard pieces.count == 1, case .one = pieces[0] else { continue }
                 }
-                places[shape] = name
+                places[shape] = named
             }
         }
         return places
@@ -55,7 +56,14 @@ extension Google.Discovery.Template {
         for (name, parameter) in parameters {
             let marker = "{+\(name)}"
             guard parameter.place == .path, let range = self.key.firstRange(of: marker) else {
-                self.parameters.append(try OpenAPI.Parameter(parameter, named: name))
+                var told = name
+                if parameter.place == .path, let plain = self.key.firstRange(of: "{\(name)}") {
+                    told = Self.named(name, after: self.key[..<plain.lowerBound].split(separator: "/").last)
+                    if told != name, names.contains(told) { told = name }
+                    self.key.replaceSubrange(plain, with: "{\(told)}")
+                    names.insert(told)
+                }
+                self.parameters.append(try OpenAPI.Parameter(parameter, named: told))
                 continue
             }
             guard let pieces = Self.pieces(of: parameter.schema.pattern) else {
@@ -130,7 +138,14 @@ extension Google.Discovery.Template {
         return pieces.isEmpty ? nil : pieces
     }
 
+    private static func named(_ name: String, after collection: Substring?) -> String {
+        guard let collection, name == "\(collection)Id" else { return name }
+        let one = Self.singular(String(collection))
+        return one == collection ? name : one + "_id"
+    }
+
     private static func singular(_ word: String) -> String {
+        if word == "series" || word.hasSuffix("Series") { return word }
         if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
         if ["sses", "xes", "ches", "shes"].contains(where: word.hasSuffix) { return String(word.dropLast(2)) }
         if word.hasSuffix("s"), !word.hasSuffix("ss") { return String(word.dropLast()) }
