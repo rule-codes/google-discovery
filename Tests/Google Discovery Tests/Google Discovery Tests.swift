@@ -185,6 +185,19 @@ extension `Google Discovery Tests` {
         #expect(document.paths?.items["/shops/resumable/orders:send"]?.operations[.put] != nil)
     }
 
+    @Test(
+        arguments: [
+            (path: "v1/{+name}", pattern: "^[^/]+/[^/]+/sinks/[^/]+$", written: "/v1/{parent_type}/{parent_id}/sinks/{sink_id}"),
+            (path: "v1/{+name}/sinks", pattern: "^[^/]+/[^/]+$", written: "/v1/{parent_type}/{parent_id}/sinks"),
+            (path: "v1/{+name}", pattern: "^[^/]+/[^/]+$", written: "/v1/{name}/{name_2}"),
+        ]
+    )
+    func `two words before the first collection name a parent of any kind`(path: String, pattern: String, written: String) throws {
+        let document = try OpenAPI.Document(try Self.document(Self.method("GET", path, pattern)))
+        let names = written.split(separator: "/").filter { $0.hasPrefix("{") }.map { String($0.dropFirst().dropLast()) }
+        #expect(try Self.parameters(document, at: written).map(\.name) == names)
+    }
+
     @Test
     func `the part of a pattern that may hold slashes keeps its name and is marked reserved`() throws {
         let method = Self.method("GET", "v1/{+name}", "^projects/[^/]+/documents/.*$")

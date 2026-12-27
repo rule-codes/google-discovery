@@ -77,6 +77,9 @@ extension Google.Discovery.Template {
             var written: [String] = []
             var parts: [(name: String, isRest: Bool)] = []
             var collection = ""
+            var parent =
+                Self.startsWithAnyParent(pieces, preceding: self.key[..<range.lowerBound], following: self.key[range.upperBound...])
+                ? ["parent_type", "parent_id"] : []
             for piece in pieces {
                 switch piece {
                 case .literal(let text):
@@ -87,7 +90,8 @@ extension Google.Discovery.Template {
                     let isRest = if case .rest = piece { true } else { false }
                     let before = self.key[..<range.lowerBound].split(separator: "/") + written.map { $0[...] }
                     let named = isRest || collection.isEmpty ? nil : places[Self.shape(before)]
-                    let base = isRest || collection.isEmpty ? name : named ?? Self.singular(collection) + "_id"
+                    let unnamed = parent.isEmpty ? name : parent.removeFirst()
+                    let base = isRest || collection.isEmpty ? unnamed : named ?? Self.singular(collection) + "_id"
                     var told = base
                     var count = 1
                     while names.contains(told) {
@@ -113,6 +117,11 @@ extension Google.Discovery.Template {
                 self.parameters.append(expanded)
             }
         }
+    }
+
+    private static func startsWithAnyParent(_ pieces: [Piece], preceding: Substring, following: Substring) -> Bool {
+        guard !preceding.contains("{"), pieces.count > 2 || (pieces.count == 2 && !following.isEmpty) else { return false }
+        return pieces.prefix(2).allSatisfy { if case .one = $0 { true } else { false } }
     }
 
     private static func pieces(of pattern: String?) -> [Piece]? {
