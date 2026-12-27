@@ -169,7 +169,8 @@ extension `Google Discovery Tests` {
         )
         let document = try OpenAPI.Document(try Google.Discovery.Document(value))
         let operation = try #require(document.value["paths"]?["/v1/orders"]?["post"])
-        #expect(operation["requestBody"]?["content"]?["*/*"]?["schema"]?["format"] == "binary")
+        #expect(operation["requestBody"]?["content"]?["application/octet-stream"]?["schema"]?["format"] == "binary")
+        #expect(operation["requestBody"]?["content"]?["application/json"]?["schema"]?["format"] == "binary")
         #expect(operation["responses"]?["200"]?["content"]?["application/octet-stream"]?["schema"]?["format"] == "binary")
         #expect((operation["parameters"]?.array?.compactMap { $0["name"]?.string } ?? []) == (request == "Carrier" ? ["model"] : []))
     }

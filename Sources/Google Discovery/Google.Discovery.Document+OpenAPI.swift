@@ -27,8 +27,7 @@ extension Google.Discovery.Document {
             body: method.request.map { name in
                 .inline(
                     .init(
-                        content: raw == nil
-                            ? ["application/json": .init(schema: Self.reference(name))] : ["*/*": .init(schema: Self.bytes)],
+                        content: raw == nil ? ["application/json": .init(schema: Self.reference(name))] : Self.media(any: true),
                         required: true
                     )
                 )

@@ -106,7 +106,10 @@ extension Google.Discovery.Document {
     }
 
     private static func media(_ method: Google.Discovery.Method) -> OpenAPI.Map<OpenAPI.Media> {
-        let any = method.upload?.accept.contains("*/*") ?? true
+        media(any: method.upload?.accept.contains("*/*") ?? true)
+    }
+
+    static func media(any: Bool) -> OpenAPI.Map<OpenAPI.Media> {
         var content: OpenAPI.Map<OpenAPI.Media> = ["application/octet-stream": .init(schema: bytes)]
         if any {
             content["text/plain"] = .init(schema: bytes)
