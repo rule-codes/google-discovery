@@ -57,6 +57,15 @@ let package = Package(
                 .product(name: "IETF RFC 6570", package: "ietf-rfc-6570"),
             ]
         ),
+        .testTarget(
+            name: "Google Discovery Command Tests",
+            dependencies: [
+                .target(name: "Google Discovery Command"),
+                .product(name: "Command", package: "command", condition: .when(traits: ["Command"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Command"])),
+                .product(name: "File System Test Support", package: "file-system", condition: .when(traits: ["Command"])),
+            ]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

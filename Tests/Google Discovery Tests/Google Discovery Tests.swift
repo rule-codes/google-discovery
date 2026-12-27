@@ -379,4 +379,30 @@ extension `Google Discovery Tests` {
         let value = try Self.value(#"{"kind": "discovery#directoryList"}"#)
         #expect(throws: OpenAPI.Error.self) { try Google.Discovery.Document(value) }
     }
+
+    @Test
+    func `a document's revision, link, parameters, methods, enumerations and maps are written`() throws {
+        let value = try Self.value(
+            """
+            {"kind": "discovery#restDescription", "name": "shop", "version": "v1", "title": "Shop", "revision": "20260101",
+             "rootUrl": "https://shop.googleapis.com/", "documentationLink": "https://cloud.google.com/shop",
+             "parameters": {"alt": {"type": "string", "location": "query"}},
+             "methods": {"put": {"id": "shop.put", "httpMethod": "PUT", "path": "v1/shops/{shop}",
+                "parameters": {"shop": {"type": "string", "location": "path", "required": true}},
+                "mediaUpload": {"protocols": {"simple": {"path": "/upload/v1/shops/{shop}"}}}}},
+             "schemas": {"Order": {"type": "object", "properties": {"state": {"type": "string", "enum": ["OPEN"]}},
+                "additionalProperties": {"type": "string"}}}}
+            """
+        )
+        let discovery = try Google.Discovery.Document(value)
+        #expect(discovery.allMethods.map(\.identifier) == ["shop.put"])
+        let document = try OpenAPI.Document(discovery)
+        #expect(document.value["x-google-revision"] == "20260101")
+        #expect(document.value["externalDocs"]?["url"] == "https://cloud.google.com/shop")
+        #expect(document.components?.parameters?.names == ["alt"])
+        #expect(document.value["paths"]?["/upload/v1/shops/{shop}"]?["put"]?["parameters"]?.array?.count == 2)
+        let order = try #require(document.components?.schemas?["Order"]).value
+        #expect(order["properties"]?["state"]?["enum"] == ["OPEN"])
+        #expect(order["additionalProperties"]?["type"] == "string")
+    }
 }
