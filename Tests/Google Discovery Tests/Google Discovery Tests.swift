@@ -77,6 +77,21 @@ extension `Google Discovery Tests` {
         #expect(discovery.allMethods.first?.upload?.resumable?.path.value == "/resumable/upload/shop/v1/orders")
     }
 
+    @Test
+    func `the uploads of a method with a verb stand under their word with that verb`() throws {
+        let verb =
+            #""insert": {"id": "shop.orders.take", "httpMethod": "POST", "path": "shop/v1/orders:take", "#
+            + #""mediaUpload": {"protocols": {"simple": {"path": "/upload/shop/v1/orders:take"}, "#
+            + #""resumable": {"path": "/resumable/upload/shop/v1/orders:take"}}}}"#
+        let document = try OpenAPI.Document(try Self.document("{\(verb)}"))
+        let root = try #require(OpenAPI.Path("/shop/v1"))
+        var profile = OpenAPI.Generator.Profile(namespace: "Shop", root: root)
+        profile.spelling = .init(verb: ":")
+        let output = try OpenAPI.Generator(document, profile: profile).output()
+        #expect(output.record.operations["POST /upload/shop/v1/orders:take"] == "orders.upload.take(_:)")
+        #expect(output.record.operations["POST /resumable/upload/shop/v1/orders:take"] != nil)
+    }
+
     static func method(_ verb: String, _ path: String, _ pattern: String) -> String {
         #"{"get": {"id": "shop.orders.get", "httpMethod": "\#(verb)", "path": "\#(path)", "#
             + #""parameters": {"name": {"type": "string", "location": "path", "required": true, "pattern": "\#(pattern)"}}}}"#

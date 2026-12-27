@@ -19,7 +19,7 @@ extension Google.Discovery.Document {
         download.responses = .init(["200": whole, "206": whole])
         let address = key + "?alt=media"
         try Self.insert(download, method.method, at: address, to: &paths)
-        paths[address]?.extensions["x-place"] = .string(key + "/download")
+        paths[address]?.extensions["x-place"] = .string(Self.place("download", of: key))
     }
 
     func addSimpleUpload(
@@ -37,7 +37,7 @@ extension Google.Discovery.Document {
         upload.body = .inline(.init(content: Self.media(method), required: true))
         upload.servers = [.init(template: root)]
         try Self.insert(upload, method.method, at: template.key, to: &paths)
-        paths[template.key]?.extensions["x-place"] = .string(key + "/upload")
+        paths[template.key]?.extensions["x-place"] = .string(Self.place("upload", of: key))
     }
 
     func addResumableUpload(
@@ -65,7 +65,7 @@ extension Google.Discovery.Document {
         ])
         session.servers = [.init(template: root)]
         try Self.insert(session, method.method, at: template.key, to: &paths)
-        paths[template.key]?.extensions["x-place"] = .string(key + "/resumable")
+        paths[template.key]?.extensions["x-place"] = .string(Self.place("resumable", of: key))
         try addResumableSend(method, operation, to: &paths)
     }
 
@@ -88,6 +88,11 @@ extension Google.Discovery.Document {
         send.servers = nil
         send.extensions = ["x-address": .string("url")]
         try Self.insert(send, .put, at: Self.sessions(method), to: &paths)
+    }
+
+    private static func place(_ word: String, of key: String) -> String {
+        guard let slash = key.lastIndex(of: "/"), let mark = key[slash...].lastIndex(of: ":") else { return key + "/" + word }
+        return key[..<mark] + "/" + word + key[mark...]
     }
 
     private static func sessions(_ method: Google.Discovery.Method) -> String {
