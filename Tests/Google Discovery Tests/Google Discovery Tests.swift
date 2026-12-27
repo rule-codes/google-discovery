@@ -94,6 +94,21 @@ extension `Google Discovery Tests` {
     }
 
     @Test
+    func `an id told apart from a pattern takes the name another method uses at its place`() throws {
+        let plain =
+            #""get": {"id": "shop.orders.get", "httpMethod": "GET", "path": "v1/shops/{shopId}/orders/{orderId}", "#
+            + #""parameters": {"shopId": {"type": "string", "location": "path", "required": true}, "#
+            + #""orderId": {"type": "string", "location": "path", "required": true, "pattern": "^[^/]+$"}}}"#
+        let shown =
+            #""show": {"id": "shop.orders.show", "httpMethod": "GET", "path": "v1/{+resource}:show", "#
+            + #""parameters": {"resource": {"type": "string", "location": "path", "required": true, "#
+            + #""pattern": "^shops/[^/]+/orders/[^/]+$"}}}"#
+        let document = try OpenAPI.Document(try Self.document("{\(plain), \(shown)}"))
+        let parameters = try Self.parameters(document, at: "/v1/shops/{shopId}/orders/{orderId}:show")
+        #expect(parameters.map(\.name) == ["shopId", "orderId"])
+    }
+
+    @Test
     func `the part of a pattern that may hold slashes keeps its name and is marked reserved`() throws {
         let method = Self.method("GET", "v1/{+name}", "^projects/[^/]+/documents/.*$")
         let document = try OpenAPI.Document(try Self.document(method))

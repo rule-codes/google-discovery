@@ -10,9 +10,10 @@ extension Google.Discovery.Document {
 
     func add(
         _ method: Google.Discovery.Method,
+        places: OpenAPI.Map<String>,
         to paths: inout OpenAPI.Map<OpenAPI.Item>
     ) throws(OpenAPI.Error) {
-        let template = try Google.Discovery.Template(method.path, method.parameters)
+        let template = try Google.Discovery.Template(method.path, method.parameters, places: places)
         let key = template.key
         let parameters = template.parameters.map { OpenAPI.Component<OpenAPI.Parameter>.inline($0) }
         let operation = OpenAPI.Operation(
@@ -31,7 +32,7 @@ extension Google.Discovery.Document {
         guard let simple = method.upload?.simple else { return }
         var upload = operation
         upload.identifier = method.identifier + ".upload"
-        let simpleTemplate = try Google.Discovery.Template(simple.path, method.parameters)
+        let simpleTemplate = try Google.Discovery.Template(simple.path, method.parameters, places: places)
         upload.parameters = simpleTemplate.parameters.map { .inline($0) } + [.inline(Self.uploadType)]
         upload.body = .inline(
             .init(content: ["application/octet-stream": .init(schema: Self.bytes)], required: true)

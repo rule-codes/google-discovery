@@ -18,9 +18,36 @@ extension Google.Discovery.Template {
         case rest
     }
 
+    static func places(of methods: [Google.Discovery.Method]) -> OpenAPI.Map<String> {
+        var places: OpenAPI.Map<String> = [:]
+        for method in methods {
+            var before: [Substring] = []
+            for segment in method.path.value.split(separator: "/") {
+                guard segment.hasPrefix("{"), segment.hasSuffix("}") else {
+                    before.append(segment)
+                    continue
+                }
+                let name = String(segment.dropFirst().dropLast().drop { $0 == "+" })
+                let shape = Self.shape(before)
+                before.append("{}")
+                guard let parameter = method.parameters[name], parameter.place == .path, places[shape] == nil else { continue }
+                if let pieces = Self.pieces(of: parameter.schema.pattern) {
+                    guard pieces.count == 1, case .one = pieces[0] else { continue }
+                }
+                places[shape] = name
+            }
+        }
+        return places
+    }
+
+    private static func shape(_ segments: some Swift.Sequence<Substring>) -> String {
+        segments.map { $0.hasPrefix("{") ? "{}" : String($0) }.joined(separator: "/")
+    }
+
     init(
         _ path: IETF.RFC.`6570`.Template,
-        _ parameters: OpenAPI.Map<Google.Discovery.Parameter>
+        _ parameters: OpenAPI.Map<Google.Discovery.Parameter>,
+        places: OpenAPI.Map<String> = [:]
     ) throws(OpenAPI.Error) {
         self.key = path.value.hasPrefix("/") ? path.value : "/" + path.value
         self.parameters = []
@@ -50,7 +77,9 @@ extension Google.Discovery.Template {
 
                 case .one, .rest:
                     let isRest = if case .rest = piece { true } else { false }
-                    let base = isRest || collection.isEmpty ? name : Self.singular(collection) + "_id"
+                    let before = self.key[..<range.lowerBound].split(separator: "/") + written.map { $0[...] }
+                    let named = isRest || collection.isEmpty ? nil : places[Self.shape(before)]
+                    let base = isRest || collection.isEmpty ? name : named ?? Self.singular(collection) + "_id"
                     var told = base
                     var count = 1
                     while names.contains(told) {

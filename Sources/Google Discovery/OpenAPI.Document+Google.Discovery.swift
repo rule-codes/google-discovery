@@ -2,7 +2,8 @@ extension OpenAPI.Document {
 
     public init(_ discovery: Google.Discovery.Document) throws(OpenAPI.Error) {
         var paths: OpenAPI.Map<OpenAPI.Item> = [:]
-        for method in discovery.allMethods { try discovery.add(method, to: &paths) }
+        let places = Google.Discovery.Template.places(of: discovery.allMethods)
+        for method in discovery.allMethods { try discovery.add(method, places: places, to: &paths) }
         var schemas: OpenAPI.Map<JSON_Schema> = [:]
         let asked = discovery.asked
         for (name, schema) in discovery.schemas { schemas[name] = try schema.schema(isAsked: asked.contains(name)) }
