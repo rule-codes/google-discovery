@@ -96,11 +96,11 @@ extension Google.Discovery.Document {
     }
 
     private static func sessions(_ method: Google.Discovery.Method) -> String {
-        var words = method.identifier.split(separator: ".").dropFirst().map(String.init)
-        if words.last == "insert" { words.removeLast() }
+        let named = method.identifier.split(separator: ".").dropFirst().map(String.init)
+        let words = named.last == "insert" ? named.dropLast() : named[...]
         let path = method.path.value.split(separator: "/").map(String.init)
         let version = path.prefix { $0.first == "v" && $0.dropFirst().first?.isNumber == true }
-        let found = words.first.flatMap { path.firstIndex(of: $0) }.map { path[..<$0] }
+        let found = words.first.flatMap { word in path.contains(word) ? path.prefix { $0 != word } : nil }
         let before = (found ?? version).prefix { $0.first != "{" }
         return "/" + (before + ["resumable"] + words).joined(separator: "/") + ":send"
     }

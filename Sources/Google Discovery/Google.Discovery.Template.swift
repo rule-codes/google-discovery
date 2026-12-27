@@ -58,19 +58,23 @@ extension Google.Discovery.Template {
             guard parameter.place == .path, let range = self.key.firstRange(of: marker) else {
                 var told = name
                 if parameter.place == .path, let plain = self.key.firstRange(of: "{\(name)}") {
-                    told = Self.named(name, after: self.key[..<plain.lowerBound].split(separator: "/").last)
+                    let before = self.key[..<plain.lowerBound]
+                    let after = self.key[plain.upperBound...]
+                    told = Self.named(name, after: before.split(separator: "/").last)
                     if told != name, names.contains(told) { told = name }
-                    self.key.replaceSubrange(plain, with: "{\(told)}")
+                    self.key = "\(before){\(told)}\(after)"
                     names.insert(told)
                 }
                 self.parameters.append(try OpenAPI.Parameter(parameter, named: told))
                 continue
             }
+            let before = self.key[..<range.lowerBound]
+            let after = self.key[range.upperBound...]
             guard let pieces = Self.pieces(of: parameter.schema.pattern) else {
                 var written = try OpenAPI.Parameter(parameter, named: name)
                 written.reserved = true
                 self.parameters.append(written)
-                self.key.replaceSubrange(range, with: "{\(name)}")
+                self.key = "\(before){\(name)}\(after)"
                 continue
             }
             names.remove(name)
@@ -78,7 +82,7 @@ extension Google.Discovery.Template {
             var parts: [(name: String, isRest: Bool)] = []
             var collection = ""
             var parent =
-                Self.startsWithAnyParent(pieces, preceding: self.key[..<range.lowerBound], following: self.key[range.upperBound...])
+                Self.startsWithAnyParent(pieces, preceding: before, following: after)
                 ? ["parent_type", "parent_id"] : []
             for piece in pieces {
                 switch piece {
@@ -88,8 +92,8 @@ extension Google.Discovery.Template {
 
                 case .one, .rest:
                     let isRest = if case .rest = piece { true } else { false }
-                    let before = self.key[..<range.lowerBound].split(separator: "/") + written.map { $0[...] }
-                    let named = isRest || collection.isEmpty ? nil : places[Self.shape(before)]
+                    let segments = before.split(separator: "/") + written.map { $0[...] }
+                    let named = isRest || collection.isEmpty ? nil : places[Self.shape(segments)]
                     let unnamed = parent.isEmpty ? name : parent.removeFirst()
                     let base = isRest || collection.isEmpty ? unnamed : named ?? Self.singular(collection) + "_id"
                     var told = base
@@ -104,7 +108,7 @@ extension Google.Discovery.Template {
                     collection = ""
                 }
             }
-            self.key.replaceSubrange(range, with: written.joined(separator: "/"))
+            self.key = "\(before)\(written.joined(separator: "/"))\(after)"
             for (index, part) in parts.enumerated() {
                 var expanded = OpenAPI.Parameter(
                     name: part.name,
