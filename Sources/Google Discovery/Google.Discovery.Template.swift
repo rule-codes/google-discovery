@@ -78,6 +78,7 @@ extension Google.Discovery.Template {
                 continue
             }
             names.remove(name)
+            var segments = before.split(separator: "/")
             var written: [String] = []
             var parts: [(name: String, isRest: Bool)] = []
             var collection = ""
@@ -88,11 +89,11 @@ extension Google.Discovery.Template {
                 switch piece {
                 case .literal(let text):
                     written.append(text)
+                    segments.append(Substring(text))
                     collection = text
 
                 case .one, .rest:
                     let isRest = if case .rest = piece { true } else { false }
-                    let segments = before.split(separator: "/") + written.map { $0[...] }
                     let named = isRest || collection.isEmpty ? nil : places[Self.shape(segments)]
                     let unnamed = parent.isEmpty ? name : parent.removeFirst()
                     let base = isRest || collection.isEmpty ? unnamed : named ?? Self.singular(collection) + "_id"
@@ -104,6 +105,7 @@ extension Google.Discovery.Template {
                     }
                     names.insert(told)
                     written.append("{\(told)}")
+                    segments.append("{}")
                     parts.append((told, isRest))
                     collection = ""
                 }

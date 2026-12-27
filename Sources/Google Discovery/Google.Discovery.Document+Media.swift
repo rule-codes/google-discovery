@@ -96,9 +96,9 @@ extension Google.Discovery.Document {
     }
 
     private static func sessions(_ method: Google.Discovery.Method) -> String {
-        let named = method.identifier.split(separator: ".").dropFirst().map(String.init)
-        let words = named.last == "insert" ? named.dropLast() : named[...]
-        let path = method.path.value.split(separator: "/").map(String.init)
+        let named = method.identifier.split(separator: ".").dropFirst()
+        let words = named.last == "insert" ? named.dropLast() : named
+        let path = method.path.value.split(separator: "/")
         let version = path.prefix { $0.first == "v" && $0.dropFirst().first?.isNumber == true }
         let found = words.first.flatMap { word in path.contains(word) ? path.prefix { $0 != word } : nil }
         let before = (found ?? version).prefix { $0.first != "{" }

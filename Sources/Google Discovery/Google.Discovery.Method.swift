@@ -33,7 +33,8 @@ extension Google.Discovery {
 extension Google.Discovery.Method {
 
     var lists: Bool {
-        ["list", "aggregatedList"].contains { identifier == $0 || identifier.hasSuffix("." + $0) }
+        identifier == "list" || identifier.hasSuffix(".list")
+            || identifier == "aggregatedList" || identifier.hasSuffix(".aggregatedList")
     }
 
     init(_ value: IETF.RFC.`8259`.Value, at location: JSON_Schema.Location) throws(OpenAPI.Error) {

@@ -57,6 +57,7 @@ extension `Google.Discovery.Document Tests` {
 
     @Test(arguments: [
         (identifier: "list", lists: true),
+        (identifier: "aggregatedList", lists: true),
         (identifier: "shop.orders.list", lists: true),
         (identifier: "shop.orders.aggregatedList", lists: true),
         (identifier: "shop.orders.playlist", lists: false),
