@@ -139,6 +139,16 @@ extension `Google Discovery Tests` {
     }
 
     @Test
+    func `the address a resumable send stands under holds no parameter`() throws {
+        let method =
+            #""insert": {"id": "shop.orders.insert", "httpMethod": "POST", "path": "shops/{+shopId}/orders", "#
+            + #""parameters": {"shopId": {"type": "string", "location": "path", "required": true, "pattern": "^[^/]+$"}}, "#
+            + #""mediaUpload": {"accept": ["*/*"], "protocols": {"resumable": {"path": "/resumable/upload/shops/{+shopId}/orders"}}}}"#
+        let document = try OpenAPI.Document(try Self.document("{\(method)}"))
+        #expect(document.paths?.items["/shops/resumable/orders:send"]?.operations[.put] != nil)
+    }
+
+    @Test
     func `the part of a pattern that may hold slashes keeps its name and is marked reserved`() throws {
         let method = Self.method("GET", "v1/{+name}", "^projects/[^/]+/documents/.*$")
         let document = try OpenAPI.Document(try Self.document(method))
