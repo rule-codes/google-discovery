@@ -42,5 +42,53 @@
             let failure = await #expect(throws: Google.Discovery.Command.Failure.self) { try await command.run() }
             #expect(failure?.description.hasPrefix("missing/discovery.json: ") == true)
         }
+
+        static let shop = """
+            {"kind": "discovery#restDescription", "name": "shop", "version": "v1", "title": "Shop",
+             "rootUrl": "https://shop.googleapis.com/",
+             "methods": {"ping": {"id": "shop.ping", "httpMethod": "GET", "path": "v1/ping"}}}
+            """
+
+        @Test
+        func `says how many methods it wrote, and where`() async throws {
+            try await File.Directory.temporary { (directory: File.Directory) async throws(any Swift.Error) in
+                let root = String(directory.path)
+                try File(try File.Path(root + "/discovery.json")).write.atomic(Self.shop)
+                let result = await #expect(processExitsWith: .success, observing: [\.standardOutputContent]) { [root = root as String] () async throws(any Swift.Error) in
+                    var command = Google.Discovery.Command(input: root + "/discovery.json", output: root + "/openapi.json")
+                    try await command.run()
+                }
+                let said = result.map { String(decoding: $0.standardOutputContent, as: UTF8.self) }
+                #expect(said == "1 methods written to \(root)/openapi.json\n")
+            }
+        }
+
+        @Test
+        func `names the document it cannot read as discovery`() async throws {
+            try await File.Directory.temporary { (directory: File.Directory) async throws(any Swift.Error) in
+                let input = String(directory.path) + "/discovery.json"
+                try File(try File.Path(input)).write.atomic("{}")
+                var command = Google.Discovery.Command(input: input)
+                let failure = await #expect(throws: Google.Discovery.Command.Failure.self) { try await command.run() }
+                guard case .read(let path, .missing("kind", _)) = failure else {
+                    Issue.record("\(String(describing: failure))")
+                    return
+                }
+                #expect(path == input)
+                #expect(failure?.description.hasPrefix(input + ": ") == true)
+            }
+        }
+
+        @Test
+        func `names the file it cannot write`() async throws {
+            try await File.Directory.temporary { (directory: File.Directory) async throws(any Swift.Error) in
+                let root = String(directory.path)
+                try File(try File.Path(root + "/discovery.json")).write.atomic(Self.shop)
+                let output = root + "/missing/openapi.json"
+                var command = Google.Discovery.Command(input: root + "/discovery.json", output: output)
+                let failure = await #expect(throws: Google.Discovery.Command.Failure.self) { try await command.run() }
+                #expect(failure?.description.hasPrefix(output + ": ") == true)
+            }
+        }
     }
 #endif
