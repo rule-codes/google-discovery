@@ -1,7 +1,9 @@
 public import IETF_RFC_6570
+import Product_Macro
 
 extension Google.Discovery {
 
+    @Memberwise
     public struct Method: Sendable, Hashable {
 
         public var identifier: String
@@ -12,45 +14,19 @@ extension Google.Discovery {
 
         public var description: String?
 
-        public var parameters: OpenAPI.Map<Google.Discovery.Parameter>
+        public var parameters: OpenAPI.Map<Google.Discovery.Parameter> = [:]
 
         public var request: String?
 
         public var response: String?
 
-        public var scopes: [String]
+        public var scopes: [String] = []
 
         public var upload: Google.Discovery.Upload?
 
-        public var download: Bool
+        public var download: Bool = false
 
-        public var deprecated: Bool
-
-        public init(
-            identifier: String,
-            method: OpenAPI.Method,
-            path: IETF.RFC.`6570`.Template,
-            description: String? = nil,
-            parameters: OpenAPI.Map<Google.Discovery.Parameter> = [:],
-            request: String? = nil,
-            response: String? = nil,
-            scopes: [String] = [],
-            upload: Google.Discovery.Upload? = nil,
-            download: Bool = false,
-            deprecated: Bool = false
-        ) {
-            self.identifier = identifier
-            self.method = method
-            self.path = path
-            self.description = description
-            self.parameters = parameters
-            self.request = request
-            self.response = response
-            self.scopes = scopes
-            self.upload = upload
-            self.download = download
-            self.deprecated = deprecated
-        }
+        public var deprecated: Bool = false
     }
 }
 

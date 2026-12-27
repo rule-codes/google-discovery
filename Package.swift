@@ -22,6 +22,7 @@ let package = Package(
         )
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/google-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/openapi", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6570", branch: "main"),
@@ -37,6 +38,7 @@ let package = Package(
                 .product(name: "OpenAPI", package: "openapi"),
                 .product(name: "IETF RFC 6570", package: "ietf-rfc-6570"),
                 .product(name: "Version", package: "version"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(
