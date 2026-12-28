@@ -11,7 +11,11 @@ extension Google.Discovery.Document {
         var download = operation
         download.identifier = "media"
         download.extensions = [:]
-        download.parameters = (operation.parameters ?? []) + [.inline(Self.header("Range", .string))]
+        download.parameters =
+            (operation.parameters ?? []).filter { component in
+                guard case .inline(let parameter) = component else { return true }
+                return parameter.name != "fields"
+            } + [.inline(Self.header("Range", .string))]
         download.body = nil
         let whole = OpenAPI.Component<OpenAPI.Response>.inline(
             .init(description: "", content: ["application/octet-stream": .init(schema: Self.bytes)])

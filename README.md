@@ -59,6 +59,10 @@ A string of format `byte` is standard Base64. Where its description says Base64u
 
 A discovery document says only in prose that a property is required: its description begins with `Required.` or `REQUIRED:`. The reading states it in `required` for a message that methods take as their request and nothing else uses, such as Pub/Sub's `PublishRequest`, so `publish` cannot be called without its messages. A message that is also a reply or part of another message, such as `Subscription`, keeps every property optional, because an update sends a part of it.
 
+## Partial replies
+
+Google's discovery documents list the parameters that every method takes. Of those the reading writes one, `fields`, which selects what a reply holds, on each method that answers with a message. Some APIs refuse a call without it, such as Drive's `about.get`.
+
 ## Media upload
 
 Discovery names two upload protocols for a method that takes media, and the reading writes both.

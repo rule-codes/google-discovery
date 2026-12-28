@@ -107,6 +107,29 @@ extension `Google.Discovery.Document Tests` {
         #expect(parameters?.compactMap { $0["name"]?.string } == ["Range"])
     }
 
+    @Test
+    func `the system parameter fields stands on each call that answers with a message`() throws {
+        let get = #""id": "shop.get", "httpMethod": "GET", "path": "v1/orders", "supportsMediaDownload": true"#
+        let written = try Self.written(
+            #"""
+            "parameters": {"fields": {"type": "string", "location": "query"}, "alt": {"type": "string", "location": "query"}},
+            "methods": {
+                "get": {\#(get), "response": {"$ref": "Order"}},
+                "delete": {"id": "shop.delete", "httpMethod": "DELETE", "path": "v1/orders"},
+                "cancel": {"id": "shop.cancel", "httpMethod": "POST", "path": "v1/orders", "response": {"$ref": "Empty"}}
+            },
+            "schemas": {"Order": {"type": "object"}, "Empty": {"type": "object"}}
+            """#
+        )
+        func names(_ path: String, _ method: String) -> [String] {
+            written["paths"]?[path]?[method]?["parameters"]?.array?.compactMap { $0["name"]?.string } ?? []
+        }
+        #expect(names("/v1/orders", "get") == ["fields"])
+        #expect(names("/v1/orders", "delete") == [])
+        #expect(names("/v1/orders", "post") == [])
+        #expect(names("/v1/orders?alt=media", "get") == ["Range"])
+    }
+
     @Test(arguments: [
         (name: "HttpBody", schema: #"{"type": "object", "properties": {"contentType": {"type": "string"}, "data": {"type": "string"}}}"#, isRaw: true),
         (name: "Note", schema: #"{"type": "object", "properties": {"contentType": {"type": "string"}, "data": {"type": "string"}}}"#, isRaw: false),

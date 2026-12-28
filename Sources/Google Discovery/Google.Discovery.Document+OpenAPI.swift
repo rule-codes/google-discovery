@@ -13,6 +13,7 @@ extension Google.Discovery.Document {
         places: OpenAPI.Map<String>,
         to paths: inout OpenAPI.Map<OpenAPI.Item>
     ) throws(OpenAPI.Error) {
+        let method = selecting(method)
         let template = try Google.Discovery.Template(method.path, method.parameters, places: places)
         let key = template.key
         let raw = method.request.flatMap(rawBody)
@@ -48,6 +49,15 @@ extension Google.Discovery.Document {
         if let resumable = method.upload?.resumable {
             try addResumableUpload(method, operation, resumable, at: key, places: places, to: &paths)
         }
+    }
+
+    private func selecting(_ method: Google.Discovery.Method) -> Google.Discovery.Method {
+        guard let fields = parameters["fields"], method.parameters["fields"] == nil,
+            let name = method.response, !isEmpty(name), !isRaw(name)
+        else { return method }
+        var method = method
+        method.parameters["fields"] = fields
+        return method
     }
 
     static var bytes: JSON_Schema {
