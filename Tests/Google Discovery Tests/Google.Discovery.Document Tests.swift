@@ -139,4 +139,33 @@ extension `Google.Discovery.Document Tests` {
         )
         #expect(written["paths"]?["/upload/v1/orders"]?["post"]?["parameters"] == expected)
     }
+
+    @Test(arguments: [
+        (description: "A base64url encoded string.", format: "base64url"),
+        (description: "Encoded with URL-safe Base64 (RFC 4648 section 5).", format: "base64url"),
+        (description: "The bytes.", format: "byte"),
+    ])
+    func `bytes are base64url where the description says so`(description: String, format: String) throws {
+        let written = try Self.written(
+            #""schemas": {"Part": {"type": "object", "properties": {"data": {"type": "string", "format": "byte", "description": "\#(description)"}}}}"#
+        )
+        #expect(written["components"]?["schemas"]?["Part"]?["properties"]?["data"]?["format"]?.string == format)
+    }
+
+    @Test(arguments: [
+        (accept: #"["message/*"]"#, typed: true),
+        (accept: #"["*/*"]"#, typed: true),
+        (accept: #"["video/*", "application/octet-stream"]"#, typed: false),
+    ])
+    func `an upload states its media type where the method refuses bytes of no type`(accept: String, typed: Bool) throws {
+        let written = try Self.written(
+            #"""
+            "methods": {"call": {"id": "shop.orders.insert", "httpMethod": "POST", "path": "v1/orders", "supportsMediaUpload": true,
+              "mediaUpload": {"accept": \#(accept), "protocols": {"simple": {"path": "/upload/v1/orders"}}}}}
+            """#
+        )
+        let content = written["paths"]?["/upload/v1/orders"]?["post"]?["requestBody"]?["content"]
+        #expect(content?["application/octet-stream"] != nil)
+        #expect((content?["text/plain"] != nil) == typed)
+    }
 }

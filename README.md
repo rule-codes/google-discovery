@@ -51,6 +51,10 @@ A POST at a word that is no parameter, such as YouTube's `videos/rate`, is `crea
 
 Google answers a method that has nothing to tell with `{}`, its message `Empty` (`google.protobuf.Empty`). Such a reply is written as a `200` without a body, so the call returns nothing. A reply of another message without properties, such as Pub/Sub's `SeekResponse`, keeps its schema, because Google reserves it for properties to come.
 
+## Bytes
+
+A string of format `byte` is standard Base64. Where its description says Base64url or URL-safe Base64, as for Gmail's `Message.raw`, it is written as `base64url`, so that a reply with `-` or `_` is read.
+
 ## Required properties
 
 A discovery document says only in prose that a property is required: its description begins with `Required.` or `REQUIRED:`. The reading states it in `required` for a message that methods take as their request and nothing else uses, such as Pub/Sub's `PublishRequest`, so `publish` cannot be called without its messages. A message that is also a reply or part of another message, such as `Subscription`, keeps every property optional, because an update sends a part of it.
@@ -59,10 +63,10 @@ A discovery document says only in prose that a property is required: its descrip
 
 Discovery names two upload protocols for a method that takes media, and the reading writes both.
 
-- Simple: a second operation at the upload address with `uploadType=media`, placed under `upload`. It sends the bytes alone. Where the method accepts `*/*`, the call takes them with their media type; else they go as `application/octet-stream`.
+- Simple: a second operation at the upload address with `uploadType=media`, placed under `upload`. It sends the bytes alone. Where the method accepts `application/octet-stream` and not `*/*`, they go as that; else the call takes them with their media type, as for Gmail's `message/*`.
 - Resumable: an operation at the resumable address with `uploadType=resumable`, placed under `resumable`, which takes the metadata and gives the session's address in the header `Location` of its reply; and a `PUT` to that address, at `.../resumable/<resource>:send`, named `send` with the profile's `"spelling": {"verb": ":"}`. Its reply is the finished resource, or status 308 with the header `Range` that says which bytes the server has. Sending no bytes with `Content-Range: bytes */<total>` asks how far an upload got. Cancelling a session is not written.
 
-The `multipart` form, which sends the metadata and the bytes together as `multipart/related`, is not written; `Google.Discovery.Method.upload` still names it.
+- Multipart: where the simple upload states `multipart` and the method has a request message, an operation with `uploadType=multipart`, placed beside `upload`, which sends the metadata and the bytes together as `multipart/related`.
 
 ## Media download
 

@@ -42,7 +42,7 @@ extension Google.Discovery.Schema {
         case .number(let format): members = Self.scalar("number", format: format)
 
         case .string(let format, let values):
-            members = Self.scalar("string", format: format == "google-datetime" ? "date-time" : format)
+            members = Self.scalar("string", format: written(format))
             if !values.isEmpty {
                 members.append((key: "enum", value: .array(.init(values.map { .string($0) }))))
             }
@@ -70,6 +70,18 @@ extension Google.Discovery.Schema {
         if readOnly { members.append((key: "readOnly", value: .bool(true))) }
         if deprecated { members.append((key: "deprecated", value: .bool(true))) }
         return .object(.init(members))
+    }
+
+    private func written(_ format: String?) -> String? {
+        switch format {
+        case "google-datetime": return "date-time"
+
+        case "byte":
+            let words = description?.lowercased() ?? ""
+            return words.contains("base64url") || words.contains("url-safe base64") ? "base64url" : format
+
+        default: return format
+        }
     }
 
     private static func scalar(_ type: String, format: String?) -> [(key: String, value: IETF.RFC.`8259`.Value)] {
