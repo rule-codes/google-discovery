@@ -37,6 +37,15 @@
         }
 
         @Test
+        func `reads the default document only when the arguments ask to generate`() async {
+            await #expect(throws: Never.self) { try await Google.Discovery.Command.generate(arguments: ["generator"]) }
+            let failure = await #expect(throws: Google.Discovery.Command.Failure.self) {
+                try await Google.Discovery.Command.generate(arguments: ["generator", "generate"])
+            }
+            #expect(failure?.description.hasPrefix("Tests/Fixtures/discovery.json: ") == true)
+        }
+
+        @Test
         func `names the file it cannot read`() async {
             var command = Google.Discovery.Command(input: "missing/discovery.json")
             let failure = await #expect(throws: Google.Discovery.Command.Failure.self) { try await command.run() }

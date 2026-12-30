@@ -27,6 +27,12 @@
             await Command::Command.main(Self.self, initial: Self())
         }
 
+        public static func generate(arguments: [String]) async throws(Failure) {
+            guard arguments.contains("generate") else { return }
+            var command = Self()
+            try await command.run()
+        }
+
         public static var configuration: Command::Command.Configuration {
             .init(
                 name: "discovery",
