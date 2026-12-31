@@ -266,6 +266,19 @@ extension `Google Discovery Tests` {
     }
 
     @Test
+    func `an upload in parts takes the parameters of its upload address`() throws {
+        let nested = Self.insert
+            .replacing("shop/v1/orders", with: "shop/v1/{shop}/orders")
+            .replacing(
+                #""request":"#,
+                with: #""parameters": {"shop": {"type": "string", "location": "path", "required": true}}, "request":"#
+            )
+        let document = try OpenAPI.Document(try Self.document("{\(nested)}"))
+        let item = try #require(document.paths?.items["/upload/shop/v1/{shop}/orders?uploadType=multipart"])
+        #expect(item.operations[.post]?.parameters?.count == 1)
+    }
+
+    @Test
     func `the route of a simple upload sends uploadType itself`() throws {
         let document = try OpenAPI.Document(try Self.document("{\(Self.insert)}"))
         let root = try #require(OpenAPI.Path("/shop/v1"))
